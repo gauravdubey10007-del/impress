@@ -76,7 +76,8 @@
     position: relative;
     width: 100%;
     max-width: 880px;
-    flex: 1;
+    flex: 1 0 auto;
+    min-height: 460px;
     margin-top: 10px;
   }
 
@@ -258,6 +259,24 @@
   .finale.show { opacity: 1; pointer-events: auto; }
   .finale h2 { color: var(--rose); font-size: clamp(1.8rem, 5vw, 3rem); }
   .finale p { color: var(--ink); margin-top: 14px; font-size: 1.2rem; max-width: 520px; }
+
+  /* ---- mobile ---- */
+  @media (max-width: 600px) {
+    .stage { padding: 20px 12px 90px; }
+    .hero { margin: 4px 0 16px; }
+    .grid {
+      min-height: 540px;
+      margin-top: 4px;
+    }
+    .letter { width: 118px; height: 88px; }
+    .envelope { border-radius: 10px; }
+    .envelope .seal { font-size: 1.3rem; }
+    .envelope .label { font-size: 0.72rem; bottom: 9px; }
+    .tease { font-size: 0.7rem; padding: 4px 9px; top: -28px; }
+    .note { padding: 28px 22px 24px; }
+    .note p { font-size: 1rem; }
+    .progress { font-size: 0.82rem; padding: 7px 14px; bottom: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -454,17 +473,19 @@ window.addEventListener('resize', () => {
   const REQUIRED_TRIES = 3;
   let openedCount = 0;
 
-  function randomPos() {
-    // keep within the grid bounds (accounting for card size)
+  function randomPos(el) {
+    // keep the whole card within the grid using its actual size
+    const cw = el.offsetWidth || 150;
+    const ch = el.offsetHeight || 110;
     const w = grid.clientWidth;
-    const h = Math.max(grid.clientHeight, 340);
-    const x = Math.random() * Math.max(w - 150, 0);
-    const y = Math.random() * Math.max(h - 120, 0);
+    const h = grid.clientHeight || parseInt(getComputedStyle(grid).minHeight, 10) || 460;
+    const x = Math.random() * Math.max(w - cw, 0);
+    const y = Math.random() * Math.max(h - ch, 0);
     return { x, y };
   }
 
   function placeInitial(el, i) {
-    const p = randomPos();
+    const p = randomPos(el);
     el.style.left = p.x + 'px';
     el.style.top = p.y + 'px';
     el.style.transform = `rotate(${(Math.random() - 0.5) * 16}deg)`;
@@ -479,7 +500,7 @@ window.addEventListener('resize', () => {
   }
 
   function dodge(el) {
-    const p = randomPos();
+    const p = randomPos(el);
     el.style.left = p.x + 'px';
     el.style.top = p.y + 'px';
     el.style.transform = `rotate(${(Math.random() - 0.5) * 24}deg) scale(0.92)`;
@@ -533,15 +554,19 @@ window.addEventListener('resize', () => {
     placeInitial(el, i);
   });
 
-  // re-place neatly-ish on resize so cards don't fall off screen
-  window.addEventListener('resize', () => {
+  // re-place cards on resize/orientation change so none fall off screen
+  function clampCards() {
     document.querySelectorAll('.letter').forEach(el => {
-      const left = parseFloat(el.style.left);
-      const top = parseFloat(el.style.top);
-      if (left > grid.clientWidth - 150) el.style.left = Math.max(grid.clientWidth - 160, 0) + 'px';
-      if (top > grid.clientHeight - 120) el.style.top = Math.max(grid.clientHeight - 130, 0) + 'px';
+      const cw = el.offsetWidth || 150;
+      const ch = el.offsetHeight || 110;
+      const left = parseFloat(el.style.left) || 0;
+      const top = parseFloat(el.style.top) || 0;
+      el.style.left = Math.min(left, Math.max(grid.clientWidth - cw, 0)) + 'px';
+      el.style.top = Math.min(top, Math.max(grid.clientHeight - ch, 0)) + 'px';
     });
-  });
+  }
+  window.addEventListener('resize', clampCards);
+  window.addEventListener('orientationchange', () => setTimeout(clampCards, 150));
 
   document.getElementById('closeNote').addEventListener('click', () => overlay.classList.remove('show'));
   overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('show'); });
